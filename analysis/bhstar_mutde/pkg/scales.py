@@ -31,6 +31,12 @@ AU2_TO_PC2 = 1.0 / 4.2545e10      # 1 pc^2 = 4.2545e10 AU^2
 #   = 1 Rsun * (10/1)^(1/3) = 0.01002 AU
 R_TDE   = 1.0 * RSUN_AU * (10.0 / 1.0)**(1.0/3.0)
 
+# Roche-lobe-overflow limit of the inner binary: the star (1 Rsun) fills its Roche lobe at pericentre
+# when a(1-e) < R_RL. Eggleton (1983) for q = m_star/m_BH = 0.1: R_L/a = 0.2068 -> R_RL = 0.02249 AU.
+# Binaries with a(1-e) < R_RL are taken to have already transferred mass or merged; they are excluded
+# from the f_mu fit and from the rate (they still count in f_bin).
+R_RL    = RSUN_AU / 0.2068
+
 # the 7 canonical v_inf/v_orb nodes
 FRAC_NODES = np.array([1e-3, 1e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0])
 
@@ -74,6 +80,17 @@ def frac_from_vinf(v_inf, a):
     v_orb = V1 * np.sqrt(M_BIN / a)
     r = v_inf / v_orb
     return FRAC_NODES[np.argmin(np.abs(np.log10(r)[..., None] - np.log10(FRAC_NODES)), axis=-1)]
+
+
+def impossible_ionization(outcome, M, a, v_inf, m1=10.0, m2=1.0):
+    """True for encounters labelled IONIZATION whose initial total Newtonian energy is negative,
+    E0 = -G m1 m2/(2a) + mu_out v_inf^2/2 < 0 (mu_out = M m_bin/(M + m_bin)). Such an encounter cannot
+    ionize; the label comes from the PN energy offset at large M (and four cases at M <= 10^2.5).
+    These encounters are removed from the sample (numerators and denominators)."""
+    M = np.asarray(M, float); a = np.asarray(a, float); v_inf = np.asarray(v_inf, float)
+    mb = np.asarray(m1, float) + np.asarray(m2, float)
+    E0 = -V1*V1*np.asarray(m1, float)*np.asarray(m2, float)/(2*a) + 0.5*(M*mb/(M + mb))*v_inf**2
+    return (np.asarray(outcome).astype(str) == "IONIZATION") & (E0 < 0)
 
 
 def bb_from_beta(beta, M, a, frac, rp_max_over_rt=RP_MAX_OVER_RT):

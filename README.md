@@ -57,7 +57,7 @@ notebook's own folder (or run headless with `jupyter nbconvert --to notebook --e
 |---|---|---|---|
 | `analysis/yulai2024/` | `comparison_plots.ipynb` | `collision_fraction_{deep,shallow}` | 5 s |
 | `analysis/bhstar_mutde/notebooks/` | 1. `analyze_mutde_cross_sections.ipynb` | `mutde_*`, `fmu_*`, `sigma_*`, `sigmav_rate`, `rate_gamma_fit_*`, `horizon6`, `convergence`; writes `fmu_fit.json`, `gamma6.npz` | 1.5 min |
-| | 2. `mutde_losscone.ipynb` (reads `fmu_fit.json`) | `gammaM_fit`, `horizon_inset` | 15 s |
+| | 2. `mutde_losscone.ipynb` (reads `fmu_fit.json`, `delay_per_event.csv`, `competition_tables.csv`) | `gammaM_fit`, `dgamma_dloga`, `horizon_inset` | 45 min |
 | | 3. `survey_delay.ipynb` | `delay_*` | 5 min |
 | | 4. `analyze_branching.ipynb` | `branching_all`, `branching_strong`, `branching_convergence`, `branching_leakage_ea` | 1 min |
 | | 5. `debris_fig1.ipynb` | `debris_fig1` | 2 min |
@@ -90,6 +90,8 @@ data/starstar/                smbh_starstar_collisions_{Newt,PN}_results.csv   (
 data/bhstar/campaign2_rp10/   smbh_bhstar_bundle.h5    (main BH-star campaign: rp_max = 10 r_t,
                                                         ~1500 realizations per grid cell)
                               delay_per_event.csv, delay_cellsummary.csv  (from pkg/reduce_delay.py)
+                              competition_tables.csv  (from pkg/reduce_competition.py; built by
+                                                        mutde_losscone.ipynb if missing, ~20 s)
 data/bhstar/campaign1_rp5/    smbh_bhstar_bundle_750.h5 (first campaign: rp_max = 5 r_t, 750/cell)
 data/debris_mutde/s1/         bss_hyperbolic_bh10_star1_i3.06878_full.txt  (SpaceHub trajectory of
                                                         the mutde_lab encounter, SMBH + BH + star)
