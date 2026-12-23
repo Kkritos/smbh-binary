@@ -19,6 +19,20 @@ every figure (and the debris figures/movies now match the `smbh_movies` layout).
 | science-region / loss-cone framing note | `analyze_mutde_cross_sections`, loss-cone | report μTDEs as a loss-cone **rate** (converged per-encounter P_μ × physical cut), not a bare flyby-normalized fraction |
 | unified style + movies-tar layout on debris figs | `pkg/style.py`, `pkg/debris_tracer.py`, `debris_fig1` | CM serif, ticks-in all 4 sides, minor ticks incl. colorbar, Okabe-Ito/Wong; inset lower-left, title top, time lower-center, scale lower-right |
 
+### Revised rate and fit (December 2026)
+
+| change | where | why |
+|---|---|---|
+| IONIZATION labels with negative initial energy $E_0<0$ removed (5,994 encounters, all but four at $M_\bullet\ge10^7$) | `pkg/scales.impossible_ionization`; `analyze_branching`, `analyze_mutde_cross_sections`, `reduce_cellsummary`, `reduce_competition` | they cannot ionize; the label comes from the PN energy offset |
+| f_μ fit restricted to $a(1-e)>R_{\rm RL}=0.0225$ AU (Roche limit, Eggleton 1983 at $q=0.1$); new `CF` in `fmu_fit.json` | `analyze_mutde_cross_sections` (fit, `fmu_residual` hatching, `fmu_heatmap_smooth` mask) | binaries inside it would already transfer mass at pericentre |
+| branching curves continue to a zero-count neighbour and leave through the bottom axis | `analyze_branching` | curves no longer stop inside the panel |
+| loss-cone flux computed **per $(a,e)$ cell, then averaged** (was: $\Sigma$ averaged first); zero inside the Roche limit; no interpolation over empty $(M,v)$ cells | `mutde_losscone` | in the empty regime $F$ depends only logarithmically on $\Sigma$, so averaging first over-weights binaries that make no events |
+| double-flare probability $P_{\rm 2F}(M_\bullet,a)$ ($\ge0.01\thinspace M_\odot$ bound to the MBH) per cell | `mutde_losscone` (reads `delay_per_event.csv`) | only μTDEs with bound debris give a second flare |
+| competition with destructive outcomes in the empty loss cone | new `pkg/reduce_competition.py` → `competition_tables.csv`; `mutde_losscone` | a binary drifting inward can be destroyed before its μTDE |
+| hard pairs: $p(a,e)$ renormalised over hard binaries, $f_{\rm bin}$ = fraction of stars in hard BH–star binaries (main case; all pairs = sensitivity case) | `mutde_losscone` | |
+| rate density and Fig. 4 from the **direct** Monte Carlo ($M_{\rm NSC}$-marginalised $\Gamma(M_\bullet)$ per draw, BHMF normalisation included), not from power-law fits; fits kept as a description | `mutde_losscone` | $\Gamma(M_\bullet)$ is curved; the fit + median-to-mean boost overestimated the rate |
+| new figure `dgamma_dloga` and systematics (competition choice, Roche floor, bound-mass threshold) | `mutde_losscone` | which binaries carry the rate |
+
 The debris **tracer physics** did not need adapting: it reads each μTDE event's actual
 disruption-time phase space from the bundle, so it carries no rp5/rp10 assumption.
 
@@ -31,6 +45,7 @@ pkg/
   check_bundle.py       # run FIRST: schema + mu-TDE count + rp10 cross-check against grid_meta
   reduce_cellsummary.py # bundle -> mutde_cellsummary.csv   (per-(M,a,e,v) counts; chunked, laptop-safe)
   reduce_delay.py       # bundle -> delay_per_event.csv + delay_cellsummary.csv  (two-peak fallback delay)
+  reduce_competition.py # bundle -> competition_tables.csv  (muTDE vs destructive outcomes per (M,a,e), hard)
   debris_tracer.py      # ballistic debris tracer (Lane-Emden seeds, vectorized integrator, classify, figs)
   run_bundle.py         # run the tracer on mu-TDE rows: trajectories + energy/fate + publication figure (+movie)
   make_test_bundle.py   # synthetic, schema-correct bundle on the REAL grid (for a dry run without the 9 GB file)
@@ -38,7 +53,7 @@ notebooks/
   analyze_mutde_cross_sections.ipynb   # sigma_mu(M,a,e,v), heatmaps, the f_mu fit -> fmu_fit.json
   survey_delay.ipynb                   # Delta t_delay maps + scaling fit
   analyze_branching.ipynb              # outcome branching "money plot" (+ convergence appendix)
-  mutde_losscone.ipynb                 # loss-cone RATE: reads fmu_fit.json; R(<z), Gamma(M)
+  mutde_losscone.ipynb                 # loss-cone RATE: reads fmu_fit.json, delay_per_event.csv, competition_tables.csv
   debris_fig1.ipynb                    # Figure 1: one mu-TDE's debris, colored by eps_BH2 (+ 4 insets)
 ```
 
@@ -53,6 +68,7 @@ python3 check_bundle.py ../../../data/bhstar/campaign2_rp10/smbh_bhstar_bundle.h
 # 1. reduce the bundle to the small tables the notebooks consume (run ONCE)
 python3 reduce_cellsummary.py /path/to/smbh_bhstar_bundle.h5    # -> mutde_cellsummary.csv
 python3 reduce_delay.py       /path/to/smbh_bhstar_bundle.h5    # -> delay_per_event.csv (+ cellsummary)
+python3 reduce_competition.py /path/to/smbh_bhstar_bundle.h5    # -> competition_tables.csv (~20 s)
 ```
 
 The notebooks read the bundle and `delay_per_event.csv` from
@@ -60,7 +76,8 @@ The notebooks read the bundle and `delay_per_event.csv` from
 Run the reductions from that data folder so their outputs land there, then run:
 
 1. **`analyze_mutde_cross_sections.ipynb`** — refits `CF` and **writes `fmu_fit.json`**.
-2. **`mutde_losscone.ipynb`** — reads `fmu_fit.json` (falls back to the v1 CF if absent) and the rp10 convention.
+2. **`mutde_losscone.ipynb`** — reads `fmu_fit.json` (falls back to the v1 CF if absent), `delay_per_event.csv`
+   and `competition_tables.csv` (built from the bundle if missing); ~45 min, most of it the direct Monte Carlo.
 3. **`survey_delay.ipynb`** — re-derives the Δt_delay fit on the new events.
 4. **`analyze_branching.ipynb`** — the money plot (reads the bundle directly).
 5. **`debris_fig1.ipynb`** — set `SMBH_BUNDLE` or edit `BUNDLE`; pick a row, render Figure 1.

@@ -10,7 +10,8 @@
 #  Output columns (exactly what analyze_mutde_cross_sections.ipynb expects):
 #     M_smbh, a_bin, e_bin, frac, N_tot, N_mu, beta_med
 #     - frac    : v_inf/v_orb snapped to the 7 canonical nodes
-#     - N_tot   : encounters in the cell
+#     - N_tot   : encounters in the cell (IONIZATION labels with E0 < 0 removed,
+#                 see scales.impossible_ionization)
 #     - N_mu    : encounters ending in TDE:star2_by_bh1 (the mu-TDE)
 #     - beta_med: median penetration beta over the cell's mu-TDE events
 #                 (diagnostic only; not used in the f_mu fit)
@@ -37,7 +38,7 @@ def main():
 
     with h5py.File(args.bundle, "r") as f:
         R = f["results"]
-        need = ["M_smbh", "a_bin", "e_bin", "beta", "v_inf", "outcome"]
+        need = ["M_smbh", "a_bin", "e_bin", "beta", "v_inf", "outcome", "m1", "m2"]
         missing = [c for c in need if c not in R]
         if missing:
             raise KeyError(f"bundle /results missing {missing}; have {sorted(R.keys())}")
@@ -47,12 +48,16 @@ def main():
         n_tot = defaultdict(int)             # (logM, a, e, logfrac) -> count
         n_mu  = defaultdict(int)
         beta_mu = defaultdict(list)          # mu-TDE betas per cell (small)
+        n_removed = 0
 
         for s in range(0, n, args.chunk):
             t = min(s + args.chunk, n)
             M  = R["M_smbh"][s:t]; a = R["a_bin"][s:t]; e = R["e_bin"][s:t]
             vinf = R["v_inf"][s:t]; beta = R["beta"][s:t]
             oc = R["outcome"].asstr()[s:t]
+            keep = ~sc.impossible_ionization(oc, M, a, vinf, R["m1"][s:t], R["m2"][s:t])
+            n_removed += int((~keep).sum())
+            M, a, e, vinf, beta, oc = M[keep], a[keep], e[keep], vinf[keep], beta[keep], oc[keep]
             frac = sc.frac_from_vinf(vinf, a)
             keys = list(zip(np.round(np.log10(M), 4), np.round(a, 5),
                             np.round(e, 4), np.round(np.log10(frac), 4)))
@@ -81,6 +86,7 @@ def main():
             w.writerow([f"{M:.6g}", f"{a:.6g}", f"{e:.6g}", f"{frac:.6g}",
                         Nt, Nmu, f"{bmed:.6g}"])
 
+    print(f"removed {n_removed:,} IONIZATION encounters with E0 < 0")
     Nt_tot = sum(n_tot.values()); Nmu_tot = sum(n_mu.values())
     print(f"\nwrote {args.out}: {len(rows):,} cells, "
           f"{Nt_tot:,} encounters, {Nmu_tot:,} mu-TDEs (overall f_mu={Nmu_tot/Nt_tot:.4f})")

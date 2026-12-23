@@ -1188,10 +1188,27 @@ $$\Gamma\sim\frac{N_{\rm bin}(\lt r_{\rm crit})}{t_r(r_{\rm crit})}.$$
 
 The notebook interpolates between the regimes and integrates over a two-power-law nuclear star cluster.
 
-### 19.3 Rate density in the Universe
+### 19.3 Averaging over binaries, and what can stop a μTDE
+
+Binaries differ: each $(a,e)$ has its own cross section and so its own loss cone. The flux is therefore computed **for each
+binary cell first and averaged over $p(a,e)$ afterwards**. The order matters: in the empty regime the flux depends only
+logarithmically on $\Sigma$, so averaging $\Sigma$ first would let binaries that cannot make a double flare raise the rate.
+Two factors enter each cell:
+- the probability $P_{\rm 2F}(M_\bullet,a)$ that a μTDE leaves at least $0.01\thinspace M_\odot$ of debris bound to the massive black
+  hole (a second flare), from the debris survey; it is zero inside the Roche limit (section 20);
+- **competition**: in the empty regime a binary drifts to deeper encounters over many orbits and can be destroyed first
+  (exchange, ionization, plunge, collision). The μTDE share is then taken from the simulated encounters at the shallow
+  edge of the destruction region (lowest 10% in $\beta$), and it goes smoothly to the plain μTDE cross section in the
+  full regime.
+
+"Hard pairs" keeps only binaries that are hard at each radius and renormalises $p(a,e)$ over them, so the binary fraction
+$f_{\rm bin}$ is then the fraction of stars in hard BH–star binaries.
+
+### 19.4 Rate density in the Universe
 
 Multiplying the per-galaxy rate by the number of galaxies hosting black holes of each mass (the black-hole mass function),
-times the occupation fraction, gives a volumetric rate in Gpc⁻³ yr⁻¹. Integrating over cosmic volume gives the
+times the occupation fraction, gives a volumetric rate in Gpc⁻³ yr⁻¹. Galaxies of the same black-hole mass differ in
+cluster mass, so each Monte Carlo draw averages the per-galaxy rate over that scatter before integrating. Integrating over cosmic volume gives the
 number of double flares per year out to a given redshift. The ordinary star–SMBH TDE rate is computed in the same framework
 for comparison, and its ratio to the double-flare rate scales with the binary fraction.
 
@@ -1213,7 +1230,13 @@ $$f_\mu = \frac{r_c^2+r_{\rm foc}r_c}{r_{p,\max}^2+r_{\rm foc}r_{p,\max}},\qquad
 
 In the strong-focusing limit this reduces to $f_\mu\approx1/(10\beta_{\rm crit})$, a function of $(a,e)$ alone, so $M_\bullet$ and
 $v_\infty$ enter only through $b_{\max}^2$ in $\Sigma_\mu = f_\mu\pi b_{\max}^2$. The fitted coefficients live in `fmu_fit.json`. Here $r_{\rm TDE} = R_\star(m_{\rm BH1}/m_\star)^{1/3} = 0.0100$ AU.
-The fit reproduces the simulated $f_\mu$ with a median error of about 0.1 dex ($R^2 = 0.91$ on $\log_{10}f_\mu$).
+The fit reproduces the simulated $f_\mu$ with a median error of about 0.1 dex ($R^2 = 0.90$ on $\log_{10}\beta_{\rm crit}$).
+
+Two parts of the grid are left out of the fit. Binaries with $a(1-e)<R_{\rm RL}=0.0225$ AU would have the star overflow its
+Roche lobe at pericentre (Eggleton 1983, mass ratio 0.1), so in nature they would already have exchanged mass, circularised
+or merged, and the point-mass setup doesn't describe them. And a few thousand encounters labelled ionization at very large
+$M_\bullet$ start with negative total energy, so they can't really ionize: the label comes from the post-Newtonian energy
+offset, and they are removed from the sample.
 
 **Population averages** then weight over assumed distributions $p(a,e)$ of binaries in galactic nuclei (three regimes from
 Stone & Leigh), giving $\langle\Sigma_\mu(M_\bullet,v)\rangle$ for the rate calculation.
@@ -1270,6 +1293,7 @@ Stone & Leigh), giving $\langle\Sigma_\mu(M_\bullet,v)\rangle$ for the rate calc
 - Brown, W. R. (2015), ARA&A 53, 15. Hypervelocity stars (review).
 - Stone, N. C. & Leigh, N. W. C. (2019), Nature 576, 406. Statistical theory of the three-body problem.
 - Valtonen, M. & Karttunen, H. (2006), *The Three-Body Problem*, Cambridge.
+- Eggleton, P. P. (1983), ApJ 268, 368. Roche-lobe radius.
 
 **Black holes and relativity**
 - Bardeen, J. M., Press, W. H. & Teukolsky, S. A. (1972), ApJ 178, 347. Orbits around black holes (ISCO, marginally bound orbit).
@@ -1313,6 +1337,10 @@ Stone & Leigh), giving $\langle\Sigma_\mu(M_\bullet,v)\rangle$ for the rate calc
 
 ## Appendix D: Changelog
 
+- **2026-12-23.** §19.3 (new): the loss-cone flux is computed per binary $(a,e)$ cell and then averaged, with the
+  double-flare probability and competition with destructive outcomes; hard pairs renormalised. §19.4: rate density averages
+  each draw over the cluster-mass scatter. §20: the $f_\mu$ fit excludes binaries inside the Roche limit and the
+  ionizations with negative initial energy; $R^2$ updated. Eggleton (1983) added.
 - **2026-11-22.** Corrected the km/AU factor (§1), the IMBH Schwarzschild radius, the surviving $e$ nodes at $a = 1$ AU,
   and the focusing cross section in terms of $v_{\rm esc}$; the Hills ejection speed now includes $\beta$ and the companion
   mass; added the $\Delta t_{\rm delay}$ fit and the $f_\mu$ fit accuracy; cross sections written $\Sigma$ (as in the figures),
